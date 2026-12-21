@@ -1,0 +1,121 @@
+name: Build & Release Windows Installers
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to create/update (e.g. v1.0.0)"
+        required: true
+        default: "v1.0.0"
+        type: string
+      draft:
+        description: "Publish as draft release"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    name: Build Windows x64 (NSIS + Portable)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Python backend dependencies & PyInstaller
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt pyinstaller
+
+      - name: Run Python backend unit tests
+        shell: pwsh
+        run: |
+          python -m unittest discover -s backend/tests -v
+
+      - name: Prepare backend/bin resource directory
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path backend/bin | Out-Null
+          if (-not (Test-Path backend/bin/.keep)) {
+            Set-Content -Path backend/bin/.keep -Value "Optional drop-in folder for ffmpeg.exe and ffprobe.exe"
+          }
+
+      - name: Bundle Python engine with PyInstaller
+        shell: pwsh
+        run: |
+          pyinstaller --clean --noconfirm --distpath backend/dist --workpath backend/build backend/build_windows.spec
+          Test-Path backend/dist/beatgrid-engine/beatgrid-engine.exe
+
+      - name: Install Node dependencies
+        shell: pwsh
+        run: |
+          npm install --no-audit --no-fund
+
+      - name: Typecheck, test, and build renderer + Electron
+        shell: pwsh
+        run: |
+          npm run typecheck
+          npm run test:grid
+          npm run build
+
+      - name: Package Windows NSIS installer & Portable .exe
+        shell: pwsh
+        run: |
+          npx electron-builder --win --publish never
+          Get-ChildItem release
+
+      - name: Upload installer build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: beatgrid-studio-windows-x64
+          path: |
+            release/*.exe
+            release/*.blockmap
+          if-no-files-found: error
+
+      - name: Create or update GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = if ("${{ github.event_name }}" -eq "push") { "${{ github.ref_name }}" } else { "${{ inputs.tag }}" }
+          if (-not $tag) { throw "Release tag is empty" }
+
+          $files = Get-ChildItem -Path release -File | Where-Object { $_.Extension -in @(".exe", ".blockmap") }
+          if ($files.Count -eq 0) { throw "No installer files found in release/" }
+
+          $exists = $false
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) { $exists = $true }
+
+          $filePaths = $files | ForEach-Object { $_.FullName }
+          if ($exists) {
+            gh release upload $tag @filePaths --clobber
+          } else {
+            $draftFlag = @()
+            if ("${{ inputs.draft }}" -eq "true") { $draftFlag = @("--draft") }
+            gh release create $tag @filePaths `
+              --title "Beatgrid Studio $tag" `
+              --generate-notes `
+              @draftFlag
+          }

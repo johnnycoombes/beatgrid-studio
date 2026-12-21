@@ -73,7 +73,9 @@ function downloadBlob(
   filename: string,
   mime: string,
 ) {
-  const blob = new Blob([content], { type: mime });
+  const part: BlobPart =
+    typeof content === "string" ? content : new Uint8Array(content);
+  const blob = new Blob([part], { type: mime });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
