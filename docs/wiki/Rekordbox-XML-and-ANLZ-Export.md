@@ -2,7 +2,7 @@
 
 Beatgrid Studio exports either the **active track** or **all analyzed tracks in a batch** to four formats.
 
-![Beatgrid Studio Export Modal](https://raw.githubusercontent.com/johnnycoombes/beatgrid-studio/initial-release/docs/screenshots/export-modal.png)
+![Beatgrid Studio Export Modal](https://raw.githubusercontent.com/johnnycoombes/beatgrid-studio/master/docs/screenshots/export-modal.png)
 
 ## 1. Rekordbox XML (`DJ_PLAYLISTS`)
 
