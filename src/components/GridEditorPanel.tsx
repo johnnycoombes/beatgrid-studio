@@ -212,7 +212,7 @@ export const GridEditorPanel: React.FC<GridEditorPanelProps> = ({
       {/* Card 2: Downbeat Warp & Phase Alignment */}
       <div className="panel">
         <div className="panel__head">
-          <span className="panel__title">Downbeat Warp (Every Bar)</span>
+          <span className="panel__title">Downbeat Warp</span>
           <span className="mono text-amber">
             {grid
               ? `Bar ${curBeat.barNumber}: ${curBeat.barBpm.toFixed(2)} BPM`
@@ -331,8 +331,8 @@ export const GridEditorPanel: React.FC<GridEditorPanelProps> = ({
                 })
               }
             >
-              <option value="model8">model8 (rekordbox default)</option>
-              <option value="model7">model7 (madmom fold 7)</option>
+              <option value="model8">model8</option>
+              <option value="model7">model7</option>
             </select>
           </label>
 
@@ -347,9 +347,9 @@ export const GridEditorPanel: React.FC<GridEditorPanelProps> = ({
                 })
               }
             >
-              <option value={60}>60s (rekordbox)</option>
+              <option value={60}>60s</option>
               <option value={30}>30s</option>
-              <option value={0}>Full track (no chunking)</option>
+              <option value={0}>Full</option>
             </select>
           </label>
 
@@ -363,8 +363,8 @@ export const GridEditorPanel: React.FC<GridEditorPanelProps> = ({
                 if (grid) onUnitChange(u);
               }}
             >
-              <option value={44100}>44100 Hz (raw)</option>
-              <option value={11025}>11025 Hz (sr/4)</option>
+              <option value={44100}>44.1 kHz</option>
+              <option value={11025}>11.0 kHz</option>
             </select>
           </label>
         </div>

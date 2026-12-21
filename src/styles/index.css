@@ -216,6 +216,7 @@ body,
   border-radius: var(--radius-sm);
   font-size: 12.5px;
   font-weight: 600;
+  white-space: nowrap;
   border: 1px solid transparent;
   cursor: pointer;
   transition:
@@ -1034,14 +1035,14 @@ kbd {
 .mini-slider {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   font-size: 11px;
   color: var(--text-muted);
 }
 
 .mini-slider input[type="range"],
 .zoom-control input[type="range"] {
-  width: 64px;
+  width: 52px;
   accent-color: var(--accent);
 }
 
@@ -1079,6 +1080,7 @@ kbd {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  white-space: nowrap;
 }
 
 .panel__title {
@@ -1086,7 +1088,7 @@ kbd {
   align-items: center;
   gap: 6px;
   font-weight: 700;
-  font-size: 12px;
+  font-size: 11.5px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--text-secondary);
@@ -1134,19 +1136,27 @@ kbd {
 }
 
 .bpm-input {
-  width: 82px;
+  width: 86px;
   background: transparent;
   border: none;
   color: #f8fafc;
-  font-size: 20px;
+  font-size: 19px;
   font-weight: 700;
   outline: none;
+  -moz-appearance: textfield;
+}
+
+.bpm-input::-webkit-outer-spin-button,
+.bpm-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
 
 .bpm-unit {
   font-size: 10px;
   font-weight: 700;
   color: var(--amber);
+  white-space: nowrap;
 }
 
 .nudge-strip {

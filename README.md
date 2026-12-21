@@ -2,6 +2,17 @@
 
 A **Windows desktop application** built with **Electron + React + TypeScript** and a local **Python FastAPI sidecar** powered by the exact rekordbox 7 / madmom BLSTM + DBN/HMM beat & downbeat detector from [`rekordbox-beatgrid-reconstruction`](https://github.com/johnnycoombes/rekordbox-beatgrid-reconstruction).
 
+## Screenshots
+
+### Main Beatgrid Analyzer, RGB Waveform & Per-Bar Downbeat Warp Editor
+![Beatgrid Studio Main Editor](docs/screenshots/main-editor.png)
+
+### Multi-Format Export (Rekordbox XML, ANLZ Binary `.DAT`/`.EXT`, JSON & CSV)
+![Beatgrid Studio Export Modal](docs/screenshots/export-modal.png)
+
+### Studio Launch & Drag-and-Drop Batch Workspace
+![Beatgrid Studio Welcome Screen](docs/screenshots/welcome-screen.png)
+
 ## Features
 
 - **Exact Rekordbox 7 BLSTM + HMM Beat & Downbeat Detection**:
