@@ -1,0 +1,43 @@
+appId: com.johnnycoombes.beatgridstudio
+productName: Beatgrid Studio
+copyright: Copyright © 2026 Johnny Coombes
+
+directories:
+  output: release
+  buildResources: build
+
+files:
+  - dist/**/*
+  - dist-electron/**/*
+  - package.json
+
+extraResources:
+  - from: backend/dist/beatgrid-engine
+    to: beatgrid-engine
+    filter:
+      - "**/*"
+  - from: backend/models
+    to: models
+    filter:
+      - "**/*"
+  - from: backend/bin
+    to: bin
+    filter:
+      - "**/*"
+
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: portable
+      arch:
+        - x64
+  artifactName: "${productName}-${version}-${arch}-${target}.${ext}"
+
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Beatgrid Studio
