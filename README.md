@@ -1,5 +1,9 @@
 # Beatgrid Studio
 
+[![Support on Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20on%20Ko--fi-FF5E5B?style=flat-square&logo=ko-fi&logoColor=white)](https://ko-fi.com/johnnycoombes)
+[![Documentation Wiki](https://img.shields.io/badge/Docs-GitHub%20Wiki-0ea5e9?style=flat-square&logo=github&logoColor=white)](https://github.com/johnnycoombes/beatgrid-studio/wiki)
+[![Platform Windows](https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D6?style=flat-square&logo=windows&logoColor=white)](#requirements-windows)
+
 A **Windows desktop application** built with **Electron + React + TypeScript** and a local **Python FastAPI sidecar** powered by the exact rekordbox 7 / madmom BLSTM + DBN/HMM beat & downbeat detector from [`rekordbox-beatgrid-reconstruction`](https://github.com/johnnycoombes/rekordbox-beatgrid-reconstruction).
 
 ## Screenshots
@@ -91,6 +95,25 @@ This bundles the Python backend + models via PyInstaller into `backend/dist/beat
 | `Ctrl + Z` / `Ctrl + Y` | Undo / Redo Grid Edit |
 | `Ctrl + O` | Add Audio Track(s) |
 | `Ctrl + E` | Open Export Dialog |
+
+## Documentation & Wiki
+
+Full guides are available in the **[Beatgrid Studio Wiki](https://github.com/johnnycoombes/beatgrid-studio/wiki)** (source Markdown in [`docs/wiki/`](docs/wiki/)):
+
+- [Getting Started on Windows](docs/wiki/Getting-Started-on-Windows.md)
+- [Per-Bar Downbeat Warping](docs/wiki/Per-Bar-Downbeat-Warping.md)
+- [Rekordbox XML & ANLZ Export](docs/wiki/Rekordbox-XML-and-ANLZ-Export.md)
+- [Architecture & Local API Reference](docs/wiki/Architecture-and-API.md)
+- [Keyboard Shortcuts](docs/wiki/Keyboard-Shortcuts.md)
+- [Troubleshooting](docs/wiki/Troubleshooting.md)
+
+## Support
+
+If you find Beatgrid Studio useful for your DJ library or research, consider supporting development on Ko-fi:
+
+[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/johnnycoombes)
+
+<https://ko-fi.com/johnnycoombes>
 
 ## Licensing
 
