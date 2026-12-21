@@ -33,11 +33,14 @@ win:
     - target: portable
       arch:
         - x64
-  artifactName: "${productName}-${version}-${arch}-${target}.${ext}"
 
 nsis:
+  artifactName: "${productName}-${version}-${arch}-Setup.${ext}"
   oneClick: false
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   createStartMenuShortcut: true
   shortcutName: Beatgrid Studio
+
+portable:
+  artifactName: "${productName}-${version}-${arch}-Portable.${ext}"
