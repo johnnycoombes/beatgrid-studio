@@ -4,7 +4,7 @@
 
 It wraps the exact rekordbox 7 / madmom BLSTM + DBN/HMM detector from [`rekordbox-beatgrid-reconstruction`](https://github.com/johnnycoombes/rekordbox-beatgrid-reconstruction).
 
-![Beatgrid Studio Main Editor](https://raw.githubusercontent.com/johnnycoombes/beatgrid-studio/initial-release/docs/screenshots/main-editor.png)
+![Beatgrid Studio Main Editor](https://raw.githubusercontent.com/johnnycoombes/beatgrid-studio/master/docs/screenshots/main-editor.png)
 
 ## Quick Navigation
 
