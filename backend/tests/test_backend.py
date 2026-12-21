@@ -279,6 +279,53 @@ class TestDetectorIfNumpyPresent(unittest.TestCase):
         self.assertEqual(grid["bpm"], 125.0)
         self.assertGreater(grid["count"], 18)
 
+    def test_3band_waveform_pwv6_pwv7(self) -> None:
+        try:
+            import numpy as np
+        except ImportError:
+            self.skipTest("numpy not installed in offline VM")
+
+        from beatgrid_engine.waveform import compute_waveform
+
+        sr = 44100
+        # 3-second signal: 0-1s low (80 Hz), 1-2s mid (600 Hz), 2-3s high (5000 Hz)
+        t = np.arange(sr, dtype=np.float32) / sr
+        seg_low = 0.7 * np.sin(2.0 * np.pi * 80.0 * t)
+        seg_mid = 0.7 * np.sin(2.0 * np.pi * 600.0 * t)
+        seg_high = 0.7 * np.sin(2.0 * np.pi * 5000.0 * t)
+        sig = np.concatenate([seg_low, seg_mid, seg_high]).astype(np.float32)
+
+        wf = compute_waveform(sig, sample_rate=sr)
+        ov = wf["overview"]
+        det = wf["detail"]
+        pwvc = wf["pwvc"]
+
+        self.assertEqual(len(pwvc), 3)
+        self.assertTrue(all(80 <= g <= 500 for g in pwvc))
+
+        # PWV6 overview invariants (1200 stacked columns, sum <= 255)
+        self.assertEqual(ov["bins"], 1200)
+        self.assertTrue(ov["band_stacked"])
+        self.assertEqual(ov["band_peak"], 255)
+        for lo, md, hi in zip(ov["low"], ov["mid"], ov["high"]):
+            self.assertLessEqual(lo + md + hi, 255)
+
+        # PWV7 detail invariants (150 Hz, 0..127 per band)
+        self.assertFalse(det["band_stacked"])
+        self.assertEqual(det["bins"], 450)
+        self.assertLessEqual(max(det["low"]), 127)
+        self.assertLessEqual(max(det["mid"]), 127)
+        self.assertLessEqual(max(det["high"]), 127)
+
+        # Band separation: each 1-second slice must be dominated by its own band
+        # Slice centers: ~0.5s (bin 75), ~1.5s (bin 225), ~2.5s (bin 375)
+        self.assertGreater(det["low"][75], det["mid"][75])
+        self.assertGreater(det["low"][75], det["high"][75])
+        self.assertGreater(det["mid"][225], det["low"][225])
+        self.assertGreater(det["mid"][225], det["high"][225])
+        self.assertGreater(det["high"][375], det["low"][375])
+        self.assertGreater(det["high"][375], det["mid"][375])
+
 
 if __name__ == "__main__":
     unittest.main()

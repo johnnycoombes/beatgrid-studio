@@ -1,6 +1,15 @@
 import React, { useEffect, useRef, useState } from "react";
 import { BeatGrid, WaveformData } from "../types";
 import { formatTimecode } from "../utils/gridMath";
+import {
+  DEFAULT_WAVE_PALETTE,
+  maxPoolBands,
+  paintBandColumn,
+  paintStackedColumn,
+  stackedPick,
+  WAVE_PALETTES,
+  type WavePaletteName,
+} from "../utils/wavePalette";
 
 interface WaveformCanvasProps {
   waveform: WaveformData | undefined;
@@ -21,13 +30,6 @@ interface WaveformCanvasProps {
     newTimeSec: number,
     commit: boolean,
   ) => void;
-}
-
-function rgbColor(low: number, mid: number, high: number, alpha = 1): string {
-  const r = Math.min(255, Math.round(low * 0.98 + mid * 0.48 + high * 0.14));
-  const g = Math.min(255, Math.round(low * 0.24 + mid * 0.78 + high * 0.74));
-  const b = Math.min(255, Math.round(low * 0.26 + mid * 0.28 + high * 1.0));
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
 const RULER_H = 30;
@@ -55,6 +57,8 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
   const [canvasWidth, setCanvasWidth] = useState(900);
   const [hoverTime, setHoverTime] = useState<number | null>(null);
   const [hoveredWarpIdx, setHoveredWarpIdx] = useState<number | null>(null);
+  const [paletteName, setPaletteName] =
+    useState<WavePaletteName>(DEFAULT_WAVE_PALETTE);
 
   const dragStateRef = useRef<{
     mode: "none" | "seek" | "overview" | "grid" | "warp";
@@ -130,29 +134,44 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
     ctx.fillStyle = "#0b0e14";
     ctx.fillRect(0, 0, width, height);
 
-    ctx.strokeStyle = "rgba(148, 163, 184, 0.14)";
-    ctx.beginPath();
-    ctx.moveTo(0, height / 2);
-    ctx.lineTo(width, height / 2);
-    ctx.stroke();
-
     if (!waveform || duration <= 0) return;
 
-    const { peaks, low, mid, high, bins } = waveform.overview;
-    const midY = height / 2;
-    const maxAmp = height * 0.44;
-    const barW = Math.max(1, width / bins);
+    const pal = WAVE_PALETTES[paletteName];
+    const ov = waveform.overview;
+    const { low, mid, high, bins } = ov;
+    const isStacked = ov.band_stacked !== false;
+    const bandPeak = Math.max(1, ov.band_peak ?? 255);
+    ctx.imageSmoothingEnabled = false;
 
-    for (let i = 0; i < bins; i++) {
-      const x = (i / bins) * width;
-      const amp = (peaks[i] / 255) * maxAmp;
-      ctx.fillStyle = rgbColor(low[i], mid[i], high[i], 0.9);
-      ctx.fillRect(
-        x,
-        midY - amp,
-        Math.max(1, barW - 0.2),
-        Math.max(1, amp * 2),
-      );
+    if (isStacked) {
+      // PWV6 bottom-up stacked 3-band overview (matches ProLink-monitor paintStackedColumn)
+      const bottom = height - 1;
+      const drawH = height - 2;
+      for (let x = 0; x < width; x++) {
+        const a = Math.min(bins - 1, Math.floor((x * bins) / width));
+        const b = Math.max(a + 1, Math.min(bins, Math.floor(((x + 1) * bins) / width)));
+        const idx = stackedPick(low, mid, high, a, b);
+        paintStackedColumn(ctx, x, bottom, drawH, low[idx], mid[idx], high[idx], 1, pal);
+      }
+    } else {
+      // Mirrored 3-band fallback
+      const midY = height / 2;
+      const maxAmp = height * 0.44;
+      for (let x = 0; x < width; x++) {
+        const a = Math.min(bins - 1, Math.floor((x * bins) / width));
+        const b = Math.max(a + 1, Math.min(bins, Math.floor(((x + 1) * bins) / width)));
+        const [lo, md, hi] = maxPoolBands(low, mid, high, a, b);
+        paintBandColumn(
+          ctx,
+          x,
+          midY,
+          (lo / bandPeak) * maxAmp,
+          (md / bandPeak) * maxAmp,
+          (hi / bandPeak) * maxAmp,
+          1,
+          pal,
+        );
+      }
     }
 
     // Per-bar downbeat warp marker ticks along overview top & bottom
@@ -197,6 +216,7 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
     viewEnd,
     canvasWidth,
     loopRange,
+    paletteName,
   ]);
 
   // --- Render Zoomed Detail Waveform + Per-Bar Downbeat Warp Markers ---
@@ -250,39 +270,67 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
     ctx.lineTo(width, midY);
     ctx.stroke();
 
-    // RGB Detail Waveform
+    // 3-Band Detail Waveform (PWV7 mirrored, CDJ-3000 mask / Beat Link overlap)
     if (waveform && duration > 0) {
-      const { peaks, low, mid, high, bins } = waveform.detail;
-      const maxAmp = waveH * 0.42;
+      const det = waveform.detail;
+      const { low, mid, high, bins } = det;
+      const bandPeak = Math.max(1, det.band_peak ?? 127);
+      const maxAmp = waveH * 0.44;
+      const pal = WAVE_PALETTES[paletteName];
+      ctx.imageSmoothingEnabled = false;
 
-      const startBin = Math.max(
-        0,
-        Math.floor((viewStart / duration) * bins) - 1,
-      );
-      const endBin = Math.min(
-        bins - 1,
-        Math.ceil((viewEnd / duration) * bins) + 1,
-      );
       const binWidthPx = (duration / bins / zoomSeconds) * width;
-      const drawW = Math.max(1.2, binWidthPx + 0.35);
-
-      for (let i = startBin; i <= endBin; i++) {
-        const binTime = (i / bins) * duration;
-        const x = timeToX(binTime);
-        const amp = (peaks[i] / 255) * maxAmp;
-        if (amp < 0.4) continue;
-
-        ctx.fillStyle = rgbColor(low[i], mid[i], high[i], 0.92);
-        ctx.fillRect(x, midY - amp, drawW, amp * 2);
-
-        const innerAmp = amp * 0.48;
-        ctx.fillStyle = rgbColor(
-          Math.min(255, low[i] + 45),
-          Math.min(255, mid[i] + 45),
-          Math.min(255, high[i] + 45),
-          0.45,
+      if (binWidthPx >= 1.2) {
+        // Zoomed in: draw each PWV7 point as a crisp mirrored 3-band column
+        const startBin = Math.max(
+          0,
+          Math.floor((viewStart / duration) * bins) - 1,
         );
-        ctx.fillRect(x, midY - innerAmp, drawW, innerAmp * 2);
+        const endBin = Math.min(
+          bins - 1,
+          Math.ceil((viewEnd / duration) * bins) + 1,
+        );
+        const colW = Math.max(1, Math.ceil(binWidthPx));
+        for (let i = startBin; i <= endBin; i++) {
+          const binTime = (i / bins) * duration;
+          const x = Math.round(timeToX(binTime));
+          paintBandColumn(
+            ctx,
+            x,
+            midY,
+            (low[i] / bandPeak) * maxAmp,
+            (mid[i] / bandPeak) * maxAmp,
+            (high[i] / bandPeak) * maxAmp,
+            colW,
+            pal,
+          );
+        }
+      } else {
+        // Zoomed out: max-pool per screen pixel column so transients never drop out
+        for (let x = 0; x < width; x++) {
+          const t0 = viewStart + (x / width) * zoomSeconds;
+          const t1 = viewStart + ((x + 1) / width) * zoomSeconds;
+          if (t1 < 0 || t0 > duration) continue;
+          const a = Math.max(
+            0,
+            Math.min(bins - 1, Math.floor((t0 / duration) * bins)),
+          );
+          const b = Math.max(
+            a + 1,
+            Math.min(bins, Math.ceil((t1 / duration) * bins)),
+          );
+          const [lo, md, hi] = maxPoolBands(low, mid, high, a, b);
+          paintBandColumn(
+            ctx,
+            x,
+            midY,
+            (lo / bandPeak) * maxAmp,
+            (md / bandPeak) * maxAmp,
+            (hi / bandPeak) * maxAmp,
+            1,
+            pal,
+          );
+        }
       }
 
       // Optional ML BLSTM Activation Curves
@@ -444,6 +492,7 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
     loopRange,
     hoverTime,
     hoveredWarpIdx,
+    paletteName,
   ]);
 
   // --- Mouse Interactions ---
@@ -579,10 +628,33 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
     <div className="waveform-wrap" ref={containerRef}>
       <div className="waveform-overview-box">
         <div className="waveform-overview-label">
-          <span>OVERVIEW · BAR WARP MARKERS</span>
-          {hoverTime !== null && hoverTime >= 0 && hoverTime <= duration && (
-            <span className="mono">{formatTimecode(hoverTime)}</span>
-          )}
+          <span>OVERVIEW · 3-BAND · BAR WARP MARKERS</span>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <button
+              type="button"
+              onClick={() =>
+                setPaletteName((prev) =>
+                  prev === "cdj3000" ? "beatlink" : "cdj3000",
+                )
+              }
+              title="Toggle 3-Band waveform palette (CDJ-3000 mask vs Beat Link overlap)"
+              style={{
+                background: "rgba(15, 23, 42, 0.75)",
+                border: "1px solid rgba(148, 163, 184, 0.28)",
+                borderRadius: 4,
+                color: "#cbd5e1",
+                fontSize: 10,
+                padding: "1px 6px",
+                cursor: "pointer",
+                letterSpacing: "0.04em",
+              }}
+            >
+              PALETTE: {WAVE_PALETTES[paletteName].label.toUpperCase()}
+            </button>
+            {hoverTime !== null && hoverTime >= 0 && hoverTime <= duration && (
+              <span className="mono">{formatTimecode(hoverTime)}</span>
+            )}
+          </div>
         </div>
         <canvas
           ref={overviewRef}

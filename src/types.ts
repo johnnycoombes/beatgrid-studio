@@ -44,6 +44,8 @@ export interface WaveformLayer {
   low: number[];
   mid: number[];
   high: number[];
+  band_peak?: number;
+  band_stacked?: boolean;
 }
 
 export interface ActivationCurve {
@@ -54,6 +56,7 @@ export interface ActivationCurve {
 
 export interface WaveformData {
   duration: number;
+  pwvc?: [number, number, number];
   overview: WaveformLayer;
   detail: WaveformLayer;
   activations: ActivationCurve | null;
